@@ -1,0 +1,27 @@
+{
+  "name": "رفيقي — تطبيق قبطي أرثوذكسي شامل",
+  "short_name": "رفيقي",
+  "description": "رفيقك القبطي اليومي أوفلاين: الخولاجي، الأجبية، الكتاب المقدس، القطمارس، السنكسار، التسبحة، الألحان، والإشعارات السحابية.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#4a0f1f",
+  "background_color": "#3a0b18",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
