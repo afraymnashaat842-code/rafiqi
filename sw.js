@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'rafiqi-offline-v1';
-const UPDATE_NOTE = 'الإصدار الأول من تطبيق رفيقي — رفيقك القبطي اليومي الشامل (أوفلاين + إشعارات سحابية + قراءات القداس)';
+const CACHE_NAME = 'rafiqi-offline-v2';
+const UPDATE_NOTE = 'تحديث رفيقي v2 — إضافة مقطع الترحيب الصوتي «إنت رفيقي بطريقي» عند فتح التطبيق مع زر التحكم به من الإعدادات';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   "./assets/icon.ico",
   "./assets/icon.png",
   "./assets/icon.svg",
+  "./assets/intro.mp3",
   "./css/hymns-osama.css",
   "./css/mobile-fix.css",
   "./css/pro-features.css",

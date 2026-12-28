@@ -241,6 +241,13 @@ Views.settings = () => {
         ${[['light', '☀ فاتح'], ['sepia', '📜 ورقي مريح'], ['dark', '🌙 داكن']].map(([k, n]) => `<button class="btn ${settings.theme === k ? 'gold' : 'ghost'}" data-action="theme" data-v="${k}">${n}</button>`).join('')}</div>
         <h3>حجم الخط: <span id="fsv">${settings.fs}</span>px</h3><input type="range" id="fsr" min="14" max="34" step="1" value="${settings.fs}" style="width:260px">
         <label class="check" style="margin-top:10px"><input type="checkbox" id="tsh" ${settings.tashkeel ? 'checked' : ''}> إظهار التشكيل الكامل في آيات الكتاب المقدس</label></div>
+      <div class="card"><h3 style="margin-top:0">🎵 صوت الترحيب عند فتح التطبيق</h3>
+        <label class="check" style="margin:6px 0 10px"><input type="checkbox" id="rafiqi-intro-chk" ${(typeof window.rafiqiIntroAudio === 'object' ? window.rafiqiIntroAudio.isEnabled() : localStorage.getItem('rafiqi_intro_sound') !== 'off') ? 'checked' : ''}> تشغيل مقطع «إنت رفيقي بطريقي» عند فتح التطبيق</label>
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn gold" data-action="test-intro-audio">▶️ تجربة الصوت</button>
+          <span class="muted" style="font-size:12.5px">يمكنك إيقافه في أي وقت أثناء وجودك داخل الكنيسة.</span>
+        </div>
+      </div>
       <div class="card"><h3 style="margin-top:0">🔔 الإشعارات السحابية (تعمل والتطبيق مغلق)</h3>
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
           ${permBadge}
@@ -261,9 +268,24 @@ Views.settings = () => {
     after: () => {
       $('#fsr').addEventListener('input', (e) => { settings.fs = +e.target.value; $('#fsv').textContent = settings.fs; saveSettings(); });
       $('#tsh').addEventListener('change', (e) => { settings.tashkeel = e.target.checked; saveSettings(); toast(settings.tashkeel ? 'تم تفعيل التشكيل' : 'تم إخفاء التشكيل'); });
+      const introChk = $('#rafiqi-intro-chk');
+      if (introChk) introChk.addEventListener('change', (e) => {
+        const on = !!e.target.checked;
+        if (window.rafiqiIntroAudio && typeof window.rafiqiIntroAudio.setEnabled === 'function') window.rafiqiIntroAudio.setEnabled(on);
+        else try { localStorage.setItem('rafiqi_intro_sound', on ? 'on' : 'off'); } catch (err) {}
+        toast(on ? '🎵 تم تفعيل صوت الترحيب عند الفتح' : '🔇 تم إيقاف صوت الترحيب عند الفتح');
+      });
       $('#imp').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v)); toast('تم الاستيراد بنجاح'); setTimeout(() => location.reload(), 600); } catch (x) { toast('ملف غير صالح'); } }); });
     },
   };
+};
+Actions['test-intro-audio'] = () => {
+  if (window.rafiqiIntroAudio && typeof window.rafiqiIntroAudio.playTest === 'function') {
+    const playing = window.rafiqiIntroAudio.playTest();
+    toast(playing ? '🎵 جاري تشغيل: إنت رفيقي بطريقي' : '⏹ تم إيقاف الصوت');
+  } else {
+    try { new Audio('./assets/intro.mp3').play(); } catch (e) {}
+  }
 };
 Actions['open-agpeya-rem'] = () => {
   window._openAgpeyaRemCard = true;
