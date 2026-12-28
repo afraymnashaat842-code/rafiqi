@@ -6,6 +6,93 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev; media-src 'self' https: blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;">
   <title>رفيقي — رفيقك القبطي اليومي</title>
 <!-- RAFIQI_INTRO_AUDIO_START -->
+<style>
+  #rafiqi-welcome-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 28px 24px;
+    background: radial-gradient(circle at 50% 35%, #65172e 0%, #3a0b18 65%, #24060e 100%);
+    color: #fff6e0;
+    text-align: center;
+    direction: rtl;
+    font-family: inherit;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.32s ease, transform 0.32s ease;
+  }
+  #rafiqi-welcome-gate[hidden] {
+    display: none !important;
+  }
+  #rafiqi-welcome-gate.rfq-leaving {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+  }
+  .rfq-gate-cross {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 2px solid rgba(229, 193, 88, 0.7);
+    background: rgba(229, 193, 88, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    color: #f3d27a;
+    box-shadow: 0 0 32px rgba(229, 193, 88, 0.25);
+  }
+  .rfq-gate-title {
+    font-size: 34px;
+    font-weight: 900;
+    color: #ffe7a3;
+    letter-spacing: 0.5px;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .rfq-gate-sub {
+    font-size: 15px;
+    color: rgba(255, 246, 224, 0.85);
+    margin: -8px 0 6px;
+  }
+  .rfq-gate-btn {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f3d27a, #d8aa3c);
+    color: #2b0711;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 13px 34px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), 0 0 0 4px rgba(229, 193, 88, 0.18);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .rfq-gate-btn:active {
+    transform: scale(0.97);
+  }
+  .rfq-gate-mute {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: rgba(255, 246, 224, 0.7);
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 8px 16px;
+    margin-top: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-decoration: underline;
+  }
+</style>
 <script>
 (function () {
   'use strict';
@@ -18,8 +105,12 @@
   var blobUrl = '';
   var audioEl = null;
   var hasPlayed = false;
-  var unlockBound = false;
   var fallbackUsed = false;
+  var gateDismissed = false;
+  var needGate = false;
+
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   function isEnabled() {
     try {
@@ -35,7 +126,7 @@
     } catch (e) {}
     if (!val) {
       stopAudio();
-      removeUnlockListeners();
+      hideWelcomeGate();
     }
   }
 
@@ -86,78 +177,88 @@
     } catch (e) {}
   }
 
-  function removeUnlockListeners() {
-    if (!unlockBound) return;
-    unlockBound = false;
-    window.removeEventListener('touchend', onFirstGesture, true);
-    window.removeEventListener('click', onFirstGesture, true);
-    window.removeEventListener('keydown', onFirstGesture, true);
+  function hideWelcomeGate() {
+    gateDismissed = true;
+    needGate = false;
+    var gate = document.getElementById('rafiqi-welcome-gate');
+    if (!gate || gate.hidden) return;
+    gate.classList.add('rfq-leaving');
+    setTimeout(function () {
+      if (gate) gate.hidden = true;
+    }, 320);
   }
 
-  function bindUnlockListeners() {
-    if (unlockBound || hasPlayed) return;
-    unlockBound = true;
-    // على الآيفون Safari يقبل التشغيل الموثوق داخل touchend و click
-    window.addEventListener('touchend', onFirstGesture, true);
-    window.addEventListener('click', onFirstGesture, true);
-    window.addEventListener('keydown', onFirstGesture, true);
-  }
-
-  function onFirstGesture(ev) {
-    if (!isEnabled() || hasPlayed) {
-      removeUnlockListeners();
-      return;
+  function showWelcomeGate() {
+    if (gateDismissed || hasPlayed || !isEnabled()) return;
+    needGate = true;
+    var gate = document.getElementById('rafiqi-welcome-gate');
+    if (gate) {
+      gate.hidden = false;
     }
-    if (ev && ev.target && ev.target.closest && ev.target.closest('[data-action="test-intro-audio"]')) {
-      return;
-    }
-    tryPlay(true);
   }
 
-  function tryPlay(fromGesture) {
+  function playFromGate(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    if (gateDismissed) return;
+    hideWelcomeGate();
     if (!isEnabled() || hasPlayed) return;
     var el = getAudio();
     try { el.muted = false; } catch (e) {}
+    try { el.currentTime = 0; } catch (e) {}
     try { el.volume = TARGET_VOL; } catch (e) {}
-    try {
-      if (el.ended || el.currentTime > 0.1) el.currentTime = 0;
-    } catch (e) {}
+    hasPlayed = true;
+    var p;
+    try { p = el.play(); } catch (e) { return; }
+    if (p && typeof p.then === 'function') {
+      p.catch(function () {
+        if (!fallbackUsed) {
+          fallbackUsed = true;
+          el.src = AUDIO_FALLBACK;
+          try { el.play(); } catch (err) {}
+        }
+      });
+    }
+  }
 
+  function enterSilentFromGate(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    hasPlayed = true;
+    hideWelcomeGate();
+  }
+
+  function tryAutoPlayOnBoot() {
+    if (!isEnabled() || hasPlayed) return;
+    var el = getAudio();
+    // على الآيفون نظام iOS يمنع التشغيل التلقائي قبل اللمس، فنعرض شاشة الدخول الفورية ليشتغل الصوت لحظياً مع اللمسة
+    if (isIOS) {
+      showWelcomeGate();
+      return;
+    }
+    try { el.muted = false; } catch (e) {}
+    try { el.volume = TARGET_VOL; } catch (e) {}
     var p;
     try {
       p = el.play();
     } catch (e) {
-      bindUnlockListeners();
+      showWelcomeGate();
       return;
     }
-
     if (p && typeof p.then === 'function') {
       p.then(function () {
         hasPlayed = true;
-        removeUnlockListeners();
-      }).catch(function (err) {
-        // لو فشل تشغيل الـ Blob على نسخة iOS معينة ننتقل فوراً لملف MP3 المباشر
-        if (fromGesture && !fallbackUsed && err && err.name !== 'NotAllowedError') {
-          fallbackUsed = true;
-          el.src = AUDIO_FALLBACK;
-          try {
-            var p2 = el.play();
-            if (p2 && typeof p2.then === 'function') {
-              p2.then(function () {
-                hasPlayed = true;
-                removeUnlockListeners();
-              }).catch(function () {
-                bindUnlockListeners();
-              });
-              return;
-            }
-          } catch (e2) {}
-        }
-        bindUnlockListeners();
+        hideWelcomeGate();
+      }).catch(function () {
+        showWelcomeGate();
       });
     } else {
       hasPlayed = true;
-      removeUnlockListeners();
+      hideWelcomeGate();
     }
   }
 
@@ -191,13 +292,24 @@
     isEnabled: isEnabled,
     setEnabled: setEnabled,
     playTest: playTest,
-    stop: stopAudio
+    stop: stopAudio,
+    _initGate: function () {
+      var gate = document.getElementById('rafiqi-welcome-gate');
+      if (!gate) return;
+      var muteBtn = document.getElementById('rafiqi-gate-mute');
+      if (muteBtn) {
+        muteBtn.addEventListener('click', enterSilentFromGate);
+      }
+      gate.addEventListener('click', playFromGate);
+      if (needGate && !gateDismissed && !hasPlayed && isEnabled()) {
+        gate.hidden = false;
+      }
+    }
   };
 
-  // تشغيل فوري عبر HTMLAudioElement (يعمل على الآيفون حتى في وضع الصامت، وفوراً على الأندرويد)
   if (isEnabled() && !document.hidden) {
     getAudio();
-    tryPlay(false);
+    tryAutoPlayOnBoot();
   }
 })();
 </script>
@@ -2018,6 +2130,14 @@
 <!-- MODERN_COPTIC_UI_STYLE_END -->
 </head>
 <body>
+  <div id="rafiqi-welcome-gate" hidden role="dialog" aria-label="الترحيب بتطبيق رفيقي">
+    <div class="rfq-gate-cross">✝</div>
+    <h2 class="rfq-gate-title">رفيقي</h2>
+    <p class="rfq-gate-sub">رفيقك القبطي اليومي</p>
+    <button type="button" class="rfq-gate-btn">ابدأ يومك مع رفيقي</button>
+    <button type="button" id="rafiqi-gate-mute" class="rfq-gate-mute">دخول بدون صوت</button>
+  </div>
+  <script>if (window.rafiqiIntroAudio && window.rafiqiIntroAudio._initGate) window.rafiqiIntroAudio._initGate();</script>
   <div id="app">
     <aside id="sidebar">
       <div class="brand">
