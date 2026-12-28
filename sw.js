@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'rafiqi-offline-v3';
-const UPDATE_NOTE = 'تحديث رفيقي v3 — تشغيل فوري لصوت الترحيب فور فتح التطبيق قبل تحميل البيانات ودعم تشغيل الصوت الفوري على الآيفون والأندرويد';
+const CACHE_NAME = 'rafiqi-offline-v5';
+const UPDATE_NOTE = 'تحديث رفيقي v5 — ترقية محرك الصوت إلى Web Audio API بفك ضغط مسبق بالذاكرة لتشغيل لحظي بدون تأخير على الآيفون';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
@@ -133,20 +133,24 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
 
-    // تحديث فوري لصفحة index.html مع العودة السريعة للأوفلاين عند انقطاع الشبكة
+    // فتح فوري لصفحة index.html من الكاش مع تحديثها في الخلفية بدون تأخير الإقلاع
     if (isHtmlNav) {
       const indexUrl = new URL('./index.html', self.registration.scope).href;
-      try {
-        const net = await fetchWithTimeout(req, 3000);
+      const cachedPage = (await cache.match(indexUrl, { ignoreSearch: true })) || (await cache.match(self.registration.scope, { ignoreSearch: true }));
+      const bgRefresh = fetchWithTimeout(req, 4000).then(async (net) => {
         if (net && net.ok) {
           const clean = await cleanResponse(net.clone());
           await cache.put(indexUrl, clean.clone());
           await cache.put(self.registration.scope, clean);
-          return net;
         }
-      } catch (e) {}
-      const fb = (await cache.match(indexUrl, { ignoreSearch: true })) || (await cache.match(self.registration.scope, { ignoreSearch: true }));
-      if (fb) return fb;
+        return net;
+      }).catch(() => null);
+      if (cachedPage) {
+        event.waitUntil(bgRefresh);
+        return cachedPage;
+      }
+      const netFirst = await bgRefresh;
+      if (netFirst && netFirst.ok) return netFirst;
     }
 
     const cached = await cache.match(req, { ignoreSearch: true });
