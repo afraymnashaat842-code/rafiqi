@@ -5,6 +5,150 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.workers.dev; media-src 'self' https: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:;">
   <title>رفيقي — رفيقك القبطي اليومي</title>
+  <link rel="preload" as="audio" href="./assets/intro.mp3" fetchpriority="high">
+<!-- RAFIQI_INTRO_AUDIO_START -->
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'rafiqi_intro_sound';
+  var AUDIO_SRC = './assets/intro.mp3';
+  var TARGET_VOL = 0.85;
+  var audioEl = null;
+  var hasPlayed = false;
+  var isTrying = false;
+  var unlockBound = false;
+
+  function isEnabled() {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== 'off';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function setEnabled(val) {
+    try {
+      localStorage.setItem(STORAGE_KEY, val ? 'on' : 'off');
+    } catch (e) {}
+    if (!val) {
+      stopAudio();
+      removeUnlockListeners();
+    }
+  }
+
+  function getAudio() {
+    if (!audioEl) {
+      audioEl = new Audio(AUDIO_SRC);
+      audioEl.preload = 'auto';
+      audioEl.volume = TARGET_VOL;
+      audioEl.playsInline = true;
+      audioEl.setAttribute('playsinline', '');
+      audioEl.setAttribute('webkit-playsinline', '');
+      try { audioEl.load(); } catch (e) {}
+    }
+    return audioEl;
+  }
+
+  function stopAudio() {
+    if (!audioEl) return;
+    try {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+    } catch (e) {}
+  }
+
+  function removeUnlockListeners() {
+    if (!unlockBound) return;
+    unlockBound = false;
+    window.removeEventListener('touchstart', onFirstGesture, true);
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('click', onFirstGesture, true);
+    window.removeEventListener('keydown', onFirstGesture, true);
+  }
+
+  function onFirstGesture(ev) {
+    removeUnlockListeners();
+    if (!isEnabled() || hasPlayed) return;
+    if (ev && ev.target && ev.target.closest && ev.target.closest('[data-action="test-intro-audio"]')) return;
+    playImmediate(true);
+  }
+
+  function bindUnlockListeners() {
+    if (unlockBound || hasPlayed) return;
+    unlockBound = true;
+    window.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+    window.addEventListener('click', onFirstGesture, true);
+    window.addEventListener('keydown', onFirstGesture, true);
+  }
+
+  function playImmediate(fromGesture) {
+    if (!isEnabled() || hasPlayed || isTrying) return;
+    var el = getAudio();
+    isTrying = true;
+    try { el.volume = TARGET_VOL; } catch (e) {}
+    try { if (el.currentTime > 0.1) el.currentTime = 0; } catch (e) {}
+
+    var p;
+    try {
+      p = el.play();
+    } catch (e) {
+      isTrying = false;
+      if (!fromGesture) bindUnlockListeners();
+      return;
+    }
+
+    if (p && typeof p.then === 'function') {
+      p.then(function () {
+        hasPlayed = true;
+        isTrying = false;
+        removeUnlockListeners();
+      }).catch(function () {
+        isTrying = false;
+        if (!fromGesture) bindUnlockListeners();
+      });
+    } else {
+      hasPlayed = true;
+      isTrying = false;
+      removeUnlockListeners();
+    }
+  }
+
+  function playTest() {
+    var el = getAudio();
+    if (!el.paused && el.currentTime > 0 && !el.ended) {
+      stopAudio();
+      return false;
+    }
+    try { el.currentTime = 0; } catch (e) {}
+    try { el.volume = TARGET_VOL; } catch (e) {}
+    var p = el.play();
+    if (p && typeof p.then === 'function') {
+      p.catch(function () {});
+    }
+    return true;
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopAudio();
+  });
+
+  window.rafiqiIntroAudio = {
+    isEnabled: isEnabled,
+    setEnabled: setEnabled,
+    playTest: playTest,
+    stop: stopAudio
+  };
+
+  // تشغيل فوري من أعلى الـ head قبل تحميل ملفات البيانات الضخمة
+  if (isEnabled() && !document.hidden) {
+    getAudio();
+    playImmediate(false);
+  }
+})();
+</script>
+<!-- RAFIQI_INTRO_AUDIO_END -->
   <meta property="og:title" content="رفيقي — رفيقك القبطي اليومي">
   <meta property="og:site_name" content="رفيقي">
   <link rel="stylesheet" href="css/style.css">
@@ -3418,185 +3562,5 @@
 })();
 </script>
 <!-- MODERN_COPTIC_BOTTOM_NAV_END -->
-
-<!-- RAFIQI_INTRO_AUDIO_START -->
-<script>
-(function () {
-  'use strict';
-
-  var STORAGE_KEY = 'rafiqi_intro_sound';
-  var SESSION_KEY = 'rafiqi_intro_played_v2';
-  var AUDIO_SRC = './assets/intro.mp3';
-  var TARGET_VOL = 0.78;
-  var audioEl = null;
-  var fadeTimer = null;
-  var unlockBound = false;
-
-  function isEnabled() {
-    try {
-      return localStorage.getItem(STORAGE_KEY) !== 'off';
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function setEnabled(val) {
-    try {
-      localStorage.setItem(STORAGE_KEY, val ? 'on' : 'off');
-    } catch (e) {}
-    if (!val) {
-      stopAudio();
-      removeUnlockListeners();
-    }
-  }
-
-  function getAudio() {
-    if (!audioEl) {
-      audioEl = new Audio(AUDIO_SRC);
-      audioEl.preload = 'auto';
-      audioEl.playsInline = true;
-      audioEl.setAttribute('playsinline', '');
-      audioEl.setAttribute('webkit-playsinline', '');
-    }
-    return audioEl;
-  }
-
-  function clearFade() {
-    if (fadeTimer) {
-      clearInterval(fadeTimer);
-      fadeTimer = null;
-    }
-  }
-
-  function stopAudio() {
-    clearFade();
-    if (!audioEl) return;
-    try {
-      audioEl.pause();
-      audioEl.currentTime = 0;
-    } catch (e) {}
-  }
-
-  function fadeIn(el) {
-    clearFade();
-    var vol = 0.12;
-    try { el.volume = vol; } catch (e) { return; }
-    fadeTimer = setInterval(function () {
-      vol += 0.11;
-      if (vol >= TARGET_VOL) {
-        try { el.volume = TARGET_VOL; } catch (e) {}
-        clearFade();
-      } else {
-        try { el.volume = vol; } catch (e) { clearFade(); }
-      }
-    }, 35);
-  }
-
-  function markPlayed() {
-    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
-  }
-
-  function alreadyPlayed() {
-    try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; }
-  }
-
-  function removeUnlockListeners() {
-    if (!unlockBound) return;
-    unlockBound = false;
-    window.removeEventListener('pointerdown', onFirstGesture, true);
-    window.removeEventListener('touchstart', onFirstGesture, true);
-    window.removeEventListener('click', onFirstGesture, true);
-    window.removeEventListener('keydown', onFirstGesture, true);
-  }
-
-  function onFirstGesture(ev) {
-    removeUnlockListeners();
-    if (!isEnabled() || alreadyPlayed()) return;
-    // لا تتداخل إذا ضغط المستخدم مباشرة على زر تجربة الصوت في الإعدادات
-    if (ev && ev.target && ev.target.closest && ev.target.closest('[data-action="test-intro-audio"]')) return;
-    playOnce(true);
-  }
-
-  function bindUnlockListeners() {
-    if (unlockBound) return;
-    unlockBound = true;
-    window.addEventListener('pointerdown', onFirstGesture, true);
-    window.addEventListener('touchstart', onFirstGesture, true);
-    window.addEventListener('click', onFirstGesture, true);
-    window.addEventListener('keydown', onFirstGesture, true);
-  }
-
-  function playOnce(fromGesture) {
-    if (!isEnabled() || alreadyPlayed()) return;
-    var el = getAudio();
-    try { el.currentTime = 0; } catch (e) {}
-    try { el.volume = 0.12; } catch (e) {}
-
-    var p;
-    try {
-      p = el.play();
-    } catch (e) {
-      if (!fromGesture) bindUnlockListeners();
-      return;
-    }
-
-    if (p && typeof p.then === 'function') {
-      p.then(function () {
-        markPlayed();
-        removeUnlockListeners();
-        fadeIn(el);
-      }).catch(function () {
-        if (!fromGesture) bindUnlockListeners();
-      });
-    } else {
-      markPlayed();
-      removeUnlockListeners();
-      fadeIn(el);
-    }
-  }
-
-  function playTest() {
-    var el = getAudio();
-    if (!el.paused && el.currentTime > 0 && !el.ended) {
-      stopAudio();
-      return false;
-    }
-    try { el.currentTime = 0; } catch (e) {}
-    try { el.volume = TARGET_VOL; } catch (e) {}
-    var p = el.play();
-    if (p && typeof p.then === 'function') {
-      p.catch(function () {});
-    }
-    return true;
-  }
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stopAudio();
-  });
-
-  window.rafiqiIntroAudio = {
-    isEnabled: isEnabled,
-    setEnabled: setEnabled,
-    playTest: playTest,
-    stop: stopAudio
-  };
-
-  function boot() {
-    if (!isEnabled() || alreadyPlayed()) return;
-    // تحميل مسبق خفيف للصوت ومحاولة تشغيله فور فتح التطبيق
-    getAudio();
-    setTimeout(function () {
-      if (!document.hidden) playOnce(false);
-    }, 180);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
-})();
-</script>
-<!-- RAFIQI_INTRO_AUDIO_END -->
 </body>
 </html>

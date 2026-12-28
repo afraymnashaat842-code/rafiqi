@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'rafiqi-offline-v2';
-const UPDATE_NOTE = 'تحديث رفيقي v2 — إضافة مقطع الترحيب الصوتي «إنت رفيقي بطريقي» عند فتح التطبيق مع زر التحكم به من الإعدادات';
+const CACHE_NAME = 'rafiqi-offline-v3';
+const UPDATE_NOTE = 'تحديث رفيقي v3 — تشغيل فوري لصوت الترحيب فور فتح التطبيق قبل تحميل البيانات ودعم تشغيل الصوت الفوري على الآيفون والأندرويد';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
@@ -150,7 +150,34 @@ self.addEventListener('fetch', (event) => {
     }
 
     const cached = await cache.match(req, { ignoreSearch: true });
-    if (cached) return cached;
+    if (cached) {
+      const rangeHeader = req.headers.get('range');
+      if (rangeHeader) {
+        try {
+          const buf = await cached.clone().arrayBuffer();
+          const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+          if (m) {
+            const total = buf.byteLength;
+            const start = m[1] ? parseInt(m[1], 10) : 0;
+            const end = m[2] ? Math.min(parseInt(m[2], 10), total - 1) : total - 1;
+            if (start <= end && start < total) {
+              const sliced = buf.slice(start, end + 1);
+              return new Response(sliced, {
+                status: 206,
+                statusText: 'Partial Content',
+                headers: {
+                  'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+                  'Content-Range': 'bytes ' + start + '-' + end + '/' + total,
+                  'Accept-Ranges': 'bytes',
+                  'Content-Length': String(sliced.byteLength)
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      }
+      return cached;
+    }
 
     try {
       const net = await fetch(req);
