@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'rafiqi-offline-v5';
-const UPDATE_NOTE = 'تحديث رفيقي v5 — ترقية محرك الصوت إلى Web Audio API بفك ضغط مسبق بالذاكرة لتشغيل لحظي بدون تأخير على الآيفون';
+const CACHE_NAME = 'rafiqi-offline-v6';
+const UPDATE_NOTE = 'تحديث رفيقي v6 — إصلاح تشغيل صوت الترحيب على الآيفون بالعودة لمحرك الصوت المضمون (يعمل حتى في وضع الصامت) مع تفعيل فوري عند أول لمسة';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
