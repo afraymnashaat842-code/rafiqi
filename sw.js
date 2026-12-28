@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'rafiqi-offline-v7';
-const UPDATE_NOTE = 'تحديث رفيقي v7 — شاشة ترحيب فورية على الآيفون لتشغيل صوت «إنت رفيقي بطريقي» لحظياً عند الدخول بدون أي تأخير، مع الحفاظ على التشغيل التلقائي للأندرويد';
+const CACHE_NAME = 'rafiqi-offline-v8';
+const UPDATE_NOTE = 'تحديث رفيقي v8 — تغيير صوت الترحيب عند فتح التطبيق إلى مقطع «يسوع رفيقي»';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",

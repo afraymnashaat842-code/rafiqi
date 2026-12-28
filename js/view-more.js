@@ -242,7 +242,7 @@ Views.settings = () => {
         <h3>حجم الخط: <span id="fsv">${settings.fs}</span>px</h3><input type="range" id="fsr" min="14" max="34" step="1" value="${settings.fs}" style="width:260px">
         <label class="check" style="margin-top:10px"><input type="checkbox" id="tsh" ${settings.tashkeel ? 'checked' : ''}> إظهار التشكيل الكامل في آيات الكتاب المقدس</label></div>
       <div class="card"><h3 style="margin-top:0">🎵 صوت الترحيب عند فتح التطبيق</h3>
-        <label class="check" style="margin:6px 0 10px"><input type="checkbox" id="rafiqi-intro-chk" ${(typeof window.rafiqiIntroAudio === 'object' ? window.rafiqiIntroAudio.isEnabled() : localStorage.getItem('rafiqi_intro_sound') !== 'off') ? 'checked' : ''}> تشغيل مقطع «إنت رفيقي بطريقي» عند فتح التطبيق</label>
+        <label class="check" style="margin:6px 0 10px"><input type="checkbox" id="rafiqi-intro-chk" ${(typeof window.rafiqiIntroAudio === 'object' ? window.rafiqiIntroAudio.isEnabled() : localStorage.getItem('rafiqi_intro_sound') !== 'off') ? 'checked' : ''}> تشغيل مقطع «يسوع رفيقي» عند فتح التطبيق</label>
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn gold" data-action="test-intro-audio">▶️ تجربة الصوت</button>
           <span class="muted" style="font-size:12.5px">يمكنك إيقافه في أي وقت أثناء وجودك داخل الكنيسة.</span>
@@ -282,7 +282,7 @@ Views.settings = () => {
 Actions['test-intro-audio'] = () => {
   if (window.rafiqiIntroAudio && typeof window.rafiqiIntroAudio.playTest === 'function') {
     const playing = window.rafiqiIntroAudio.playTest();
-    toast(playing ? '🎵 جاري تشغيل: إنت رفيقي بطريقي' : '⏹ تم إيقاف الصوت');
+    toast(playing ? '🎵 جاري تشغيل: يسوع رفيقي' : '⏹ تم إيقاف الصوت');
   } else {
     try { new Audio('./assets/intro.mp3').play(); } catch (e) {}
   }
